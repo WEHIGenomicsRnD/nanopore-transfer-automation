@@ -21,7 +21,9 @@ include: "rules/common.smk"
 include: "rules/archive.smk"
 
 
-if transfer_cli:
+# the Globus flow only implements copy-and-delete, so plain
+# transfers (no delete) always go through the Globus CLI
+if transfer_cli or not delete_on_transfer:
 
     include: "rules/transfer_cli.smk"
 
