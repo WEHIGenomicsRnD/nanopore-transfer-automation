@@ -55,6 +55,7 @@ The configuration file is found under `config/config.yaml`. Make sure to revise 
 | transfer              | Whether to transfer data upon archiving completion using Globus                                                                 |
 | delete_on_transfer    | Whether to delete the run's `_transfer_sample_run` directory after completing transfer (NOTE: the original run is never deleted)|
 | globus_flow_id        | Globus Flow ID to use for transfer (Move (copy and delete) files using Globus) - only used if delete_on_transfer flag is true   |
+| transfer_deadline_hours | Hours a Globus CLI transfer may take before Globus cancels it (default 23); the pipeline then retries on its next invocation |
 | src_endpoint          | This machine's Globus endpoint ID                                                                                               |
 | dest_endpoint         | Globus destination endpoint ID                                                                                                  |
 | dest_path             | Globus path on destination path (usually this will start with `/~/`                                                             |

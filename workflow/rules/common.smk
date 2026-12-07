@@ -26,6 +26,7 @@ check_if_complete = str(config["check_if_complete"]).lower() == "true"
 transfer = str(config["transfer"]).lower() == "true"
 delete_on_transfer = str(config["delete_on_transfer"]).lower() == "true"
 transfer_cli = str(config["transfer_cli"]).lower() == "true"
+transfer_deadline_hours = config.get("transfer_deadline_hours", 23)
 
 # --------------------------------------------------------------------------- #
 # Input validation
@@ -62,6 +63,17 @@ for read_state in read_states:
     if read_state not in POSSIBLE_READ_STATES:
         print(f"Invalid read state {read_state} specified.", file=sys.stderr)
         sys.exit()
+
+if (
+    not isinstance(transfer_deadline_hours, int)
+    or isinstance(transfer_deadline_hours, bool)
+    or transfer_deadline_hours < 1
+):
+    print(
+        "transfer_deadline_hours must be a whole number of hours (1 or more), exiting.",
+        file=sys.stderr,
+    )
+    sys.exit(1)
 
 if ignore_proj_regex and not extra_dirs:
     print(

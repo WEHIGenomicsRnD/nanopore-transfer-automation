@@ -65,6 +65,11 @@ delete_on_transfer: False
 #whether to transfer data via globus cli
 transfer_cli: False
 
+# hours a Globus CLI transfer may take before Globus cancels it
+# (allow for several large runs sharing the link; keep under 24 so a
+# stalled transfer does not block the next daily run)
+transfer_deadline_hours: 23
+
 # Globus Flow ID to use for transfer (Move (copy and delete) files using Globus)
 # only used if delete_on_transfer flag is true
 globus_flow_id: '6336492e-e308-4a67-b78e-13684c747472'
