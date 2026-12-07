@@ -115,8 +115,13 @@ def is_run_processing_complete(run_dir, project_dir_full):
     processing_complete_file = os.path.join(project_dir_full, sample, run, cfile_name)
     print(f"Process file: {processing_complete_file}")
 
+    # the transfer rules write the success file into the run directory,
+    # so check it first, even if the _transfer directory still exists
+    if os.path.exists(processing_complete_file):
+        return True
+
     if os.path.exists(transfer_dir_full):
-        files_in_transfer_dir = next(os.walk(transfer_dir_full))[1]
+        files_in_transfer_dir = next(os.walk(transfer_dir_full))[2]
         final_file = "processing.success" if transfer else "tar_file_counts.txt"
 
         project_name = os.path.basename(project_dir_full)

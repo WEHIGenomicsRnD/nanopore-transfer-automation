@@ -1,7 +1,7 @@
 rule calculate_checksums:
     input:
         [
-            f"{data_dir}/{project}/{sample}/{run}"
+            ancient(f"{data_dir}/{project}/{sample}/{run}")
             for project, sample, run, run_uid in zip(projects, samples, runs, runs_uid)
         ],
     output:
@@ -63,7 +63,7 @@ if "pod5" in file_types:
             name:
                 f"tar_{project}_{sample}_{run}_{run_uid}_pod5"
             input:
-                f"{data_dir}/{project}/{sample}/{run}",
+                ancient(f"{data_dir}/{project}/{sample}/{run}"),
             output:
                 tar=f"{data_dir}/{project}/{transfer_dir}_{sample}_{run}/pod5/{project}_{sample}_{run_uid}_pod5.tar.gz",
                 txt=f"{data_dir}/{project}/{transfer_dir}_{sample}_{run}/pod5/{project}_{sample}_{run_uid}_pod5_list.txt",
@@ -97,7 +97,7 @@ for project, sample, run, run_uid in zip(projects, samples, runs, runs_uid):
                 name:
                     f"tar_{project}_{sample}_{run}_{run_uid}_{file_type}_{state}"
                 input:
-                    f"{data_dir}/{project}/{sample}/{run}",
+                    ancient(f"{data_dir}/{project}/{sample}/{run}"),
                 output:
                     tar=f"{data_dir}/{project}/{transfer_dir}_{sample}_{run}/{file_type}/{project}_{sample}_{run_uid}_{file_type}_{state}.{ext}",
                     txt=f"{data_dir}/{project}/{transfer_dir}_{sample}_{run}/{file_type}/{project}_{sample}_{run_uid}_{file_type}_{state}_list.txt",
@@ -133,7 +133,7 @@ for project, sample, run, run_uid in zip(projects, samples, runs, runs_uid):
 rule tar_reports:
     input:
         [
-            f"{data_dir}/{project}/{sample}/{run}"
+            ancient(f"{data_dir}/{project}/{sample}/{run}")
             for project, sample, run, run_uid in zip(projects, samples, runs, runs_uid)
         ],
     output:
