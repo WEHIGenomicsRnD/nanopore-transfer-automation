@@ -20,9 +20,12 @@ rule calculate_checksums:
         run=run,
         project=project,
         sample=sample,
+        # skip the state directories (e.g. fastq_fail/, pod5_skip/) that are
+        # not being archived; matching by directory rather than file name
+        # catches files whose names do not include the state
         exclude_patterns=lambda wildcards: " ".join(
             [
-                f"! -name '*_{state}*'"
+                f"! -path '{wildcards.sample}/{wildcards.run}/*_{state}/*'"
                 for state in ["skip", "fail"]
                 if state not in read_states
             ]
