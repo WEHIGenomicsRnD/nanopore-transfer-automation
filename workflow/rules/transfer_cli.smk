@@ -52,6 +52,7 @@ rule transfer:
                 {params.src_endpoint}:{params.data_dir}/{wildcards.project}/{params.transfer_dir}_{wildcards.sample}_{wildcards.run} \
                 {params.dest_endpoint}:{params.dest_path}/{wildcards.project}/{params.transfer_dir}_{wildcards.sample}_{wildcards.run} \
                 --recursive \
+                --sync-level size \
                 --fail-on-quota-errors \
                 --deadline "$deadline" \
                 --label "Transfer archives for {wildcards.sample}-{wildcards.run} from {wildcards.project}" \
