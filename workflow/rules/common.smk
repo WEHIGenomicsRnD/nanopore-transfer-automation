@@ -125,7 +125,6 @@ def is_run_processing_complete(run_dir, project_dir_full):
     trans_dir = "_".join([transfer_dir, sample, run])
     transfer_dir_full = os.path.join(project_dir_full, trans_dir)
     processing_complete_file = os.path.join(project_dir_full, sample, run, cfile_name)
-    print(f"Process file: {processing_complete_file}")
 
     # the transfer rules write the success file into the run directory,
     # so check it first, even if the _transfer directory still exists
@@ -287,7 +286,7 @@ project_dirs = list(
     filter(lambda project: project is not None and project != "", project_dirs)
 )
 for proj_dir in project_dirs:
-    print(f"Found project directory {proj_dir}.", file=sys.stdout)
+    print(f"Found project directory {proj_dir}.", file=sys.stderr)
 
 
 projects, samples, runs, runs_uid = [], [], [], []
@@ -296,7 +295,7 @@ for project in project_dirs:
     if not os.path.exists(project_dir_full):
         print(
             f"Project directory {project} does not exist; skipping.",
-            file=sys.stdout,
+            file=sys.stderr,
         )
         continue
 
@@ -317,7 +316,7 @@ for project in project_dirs:
         if is_project_processing_complete(sample_dir):
             print(
                 f"Processing of project {project} already complete; skipping.",
-                file=sys.stdout,
+                file=sys.stderr,
             )
             continue
 
@@ -328,13 +327,13 @@ for project in project_dirs:
             if is_run_processing_complete(run_dir, project_dir_full):
                 print(
                     f"Processing of {run} for {sample} in project {project} already complete; skipping",
-                    file=sys.stdout,
+                    file=sys.stderr,
                 )
                 continue
             elif not check_if_complete or is_run_complete(run_dir):
                 print(
                     f"Found {run_sample} in project {project} for processing.",
-                    file=sys.stdout,
+                    file=sys.stderr,
                 )
                 runs_uid.append(run.split("_")[-1])
                 projects.append(project)
@@ -343,8 +342,5 @@ for project in project_dirs:
             elif check_if_complete and not is_run_complete(run_dir):
                 print(
                     f"Skipping {run_sample} in project {project} (run incomplete).",
-                    file=sys.stdout,
+                    file=sys.stderr,
                 )
-#        print(f"rin sample - {runs_uid}")
-#        print(f" sample - {samples}")
-#        print(f" project - {projects}")
