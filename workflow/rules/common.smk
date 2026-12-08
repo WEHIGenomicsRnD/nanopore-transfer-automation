@@ -18,14 +18,14 @@ transfer_dir = config["transfer_dir"]
 extra_dirs = config["extra_dirs"]
 ignore_dirs = config["ignore_dirs"]
 file_types = config["file_types"]
-read_states = config["read_states"]
+read_states = config.get("read_states", ["pass"])
 proj_dir_regex = re.compile(r"%s" % config["proj_dir_regex"])
 end_of_run_file_regex = re.compile(r"%s" % config["end_of_run_file_regex"])
 ignore_proj_regex = str(config["ignore_proj_regex"]).lower() == "true"
 check_if_complete = str(config["check_if_complete"]).lower() == "true"
 transfer = str(config["transfer"]).lower() == "true"
 delete_on_transfer = str(config["delete_on_transfer"]).lower() == "true"
-transfer_cli = str(config["transfer_cli"]).lower() == "true"
+transfer_cli = str(config.get("transfer_cli", False)).lower() == "true"
 transfer_deadline_hours = config.get("transfer_deadline_hours", 23)
 
 # --------------------------------------------------------------------------- #
