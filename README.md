@@ -50,7 +50,7 @@ The pipeline checks for finished Nanopore sequencing runs by finding run directo
 
 This can be changed via the regex mask (`proj_dir_regex`) found in the `config.yaml` file. Optionally, you may wish to specify directly the directories to archive, which can be done by setting `ignore_project_regex: True` and adding your project directories in a YAML list to `extra_dirs:`. You can also ignore project directories by adding them to `ignore_dirs`. 
 
-The pipeline will check for the presence of the sequencing summary file, which indicates that the run has finished (specified in the `config.yaml` under `end_of_run_file_regex`). There is an optional time delay; when this is set, the run will only be processed if N seconds have passed since the file was modified.
+The pipeline will check for the presence of the sequencing summary file, which indicates that the run has finished (specified in the `config.yaml` under `end_of_run_file_regex`).
 
 The file types handled can also be specified in the config, and includes reports/metadata, fastq, pod5, fast5 and checksums. By default only reads that passed the onboard basecalling QC (e.g., `fastq_pass`) are archived; add `fail` and/or `skip` to `read_states` to also archive those.
 

@@ -48,7 +48,6 @@ The configuration file is found under `config/config.yaml`. Make sure to revise 
 | proj_dir_regex          | Project directory regex (set this based on your lab's naming convention)                                                                                        |
 | end_of_run_file_regex   | Regex of run file that signifies that the run has finished (do not change unless you know what you are doing)                                                   |
 | check_if_complete       | Check if run is complete before processing (setting this option to false is usually not recommended)                                                            |
-| time_delay              | Minimum number of seconds a run needs to be finished before archiving                                                                                           |
 | extra_dirs              | Directories exempt from the standard mask; use YAML lists for this arg                                                                                          |
 | ignore_dirs             | Do not process these directories (must be a list)                                                                                                               |
 | ignore_proj_regex       | Set true if you only want to run the script on only the extra_dirs set above                                                                                    |
