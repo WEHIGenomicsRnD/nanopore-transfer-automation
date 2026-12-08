@@ -38,7 +38,7 @@ rule transfer:
         task_file={params.task_file}
         if [[ -s "$task_file" && "$task_file" -nt {input.counts} && "$task_file" -nt {input.checksums} ]]; then
             previous_task_id=$(cat "$task_file")
-            previous_status=$(globus task show "$previous_task_id" -F unix --jmespath status) || previous_status="UNKNOWN"
+            previous_status=$(globus task show "$previous_task_id" -F unix --jmespath status) || exit 1
             echo "found earlier transfer task $previous_task_id with status $previous_status"
             if [[ "$previous_status" =~ ^(ACTIVE|INACTIVE|SUCCEEDED)$ ]]; then
                 transfer_task_id=$previous_task_id
