@@ -184,7 +184,8 @@ def get_unarchived_state_excludes(wildcards):
     # than file name catches files whose names do not include the state
     return " ".join(
         [
-            f"! -path '{wildcards.sample}/{wildcards.run}/*_{state}/*'"
+            f"! -path '{wildcards.sample}/{wildcards.run}/{file_type}_{state}/*'"
+            for file_type in ["fastq", "fast5", "pod5", "bam"]
             for state in ["skip", "fail"]
             if state not in read_states
         ]
