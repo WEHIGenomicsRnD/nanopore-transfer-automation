@@ -33,28 +33,28 @@ transfer_deadline_hours = config.get("transfer_deadline_hours", 23)
 # --------------------------------------------------------------------------- #
 if not os.path.exists(data_dir):
     print("Data directory does not exist, exiting.", file=sys.stderr)
-    sys.exit()
+    sys.exit(1)
 
 if not os.path.isabs(data_dir):
     print("Data directory path is not absolute, exiting.", file=sys.stderr)
-    sys.exit()
+    sys.exit(1)
 
 if not isinstance(extra_dirs, list) and extra_dirs:
     print("extra_dirs argument is not a list or empty, exiting.", file=sys.stderr)
-    sys.exit()
+    sys.exit(1)
 
 if not isinstance(ignore_dirs, list) and ignore_dirs:
     print("ignore_dirs argument is not a list or empty, exiting.", file=sys.stderr)
-    sys.exit()
+    sys.exit(1)
 
 if not isinstance(file_types, list) and file_types:
     print("file_types argument is not a list or empty, exiting.", file=sys.stderr)
-    sys.exit()
+    sys.exit(1)
 
 for file_type in file_types:
     if file_type not in POSSIBLE_FILE_TYPES:
         print(f"Invalid file type {file_type} specified.", file=sys.stderr)
-        sys.exit()
+        sys.exit(1)
 
 if "pass" not in read_states:
     read_states.append("pass")
@@ -62,7 +62,7 @@ if "pass" not in read_states:
 for read_state in read_states:
     if read_state not in POSSIBLE_READ_STATES:
         print(f"Invalid read state {read_state} specified.", file=sys.stderr)
-        sys.exit()
+        sys.exit(1)
 
 if (
     not isinstance(transfer_deadline_hours, int)
@@ -80,7 +80,7 @@ if ignore_proj_regex and not extra_dirs:
         "Invalid parameters: extra_dirs must be specified if ignoring project regex.",
         file=sys.stderr,
     )
-    sys.exit()
+    sys.exit(1)
 
 
 # --------------------------------------------------------------------------- #
