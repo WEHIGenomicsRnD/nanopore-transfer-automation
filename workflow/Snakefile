@@ -32,9 +32,14 @@ else:
 # ------------- workflow ------------
 
 
+# when transferring, only ask for the transfer markers: they depend on all
+# the archive outputs anyway, and those may be deleted by the transfer
 rule all:
     input:
-        get_outputs(file_types),
-        get_final_checksum_outputs(),
-        get_archive_complete_outputs(),
-        get_transfer_outputs(),
+        get_transfer_outputs()
+        if transfer
+        else [
+            get_outputs(file_types),
+            get_final_checksum_outputs(),
+            get_archive_complete_outputs(),
+        ],
