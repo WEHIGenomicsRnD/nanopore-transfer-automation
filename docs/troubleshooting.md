@@ -4,21 +4,41 @@ Once the tool has been successfully setup and deployed, it is good practice to t
 
 ## Detecting runs
 
-Using the `--dry-run` flag with the snakemake command is useful to check which runs are being picked up and how they will be processed. If no runs are being picked up, check your `data_dir` and `proj_dir_regex` in your config file.
+Using the `--dry-run` flag with the snakemake command is useful to check which runs are being picked up and how they will be processed. The pipeline prints the project directories and runs it finds (and the ones it skips, with the reason) to standard error. If no runs are being picked up, check your `data_dir` and `proj_dir_regex` in your config file.
+
+A run is skipped once its `<run_uid>.processing.success` file exists in the run directory (this is written after the run has been transferred). To process a run again, delete that file.
 
 ## Globus issues
 
 Troubleshooting Globus transfer issues can be the most challenging. Checking your transfer in [app.globus.org](https://app.globus.org) may be useful, but for flows especially the transfer may fail to notify the user if it hasn't started the transfer, therefore the automated system does need to be checked regularly for successful transfers.
+
+### Globus CLI transfers
+
+Each run's transfer writes a log to `logs/<project>_<sample>_<run>_<run_uid>_transfer.log` in the deployment directory. It records the Globus task ID, the transfer deadline and any errors from Globus. Snakemake clears this log at the start of each attempt, so it only shows the most recent attempt.
+
+While a transfer is in progress, its task ID is also saved to `logs/<project>_<sample>_<run>_<run_uid>_transfer_task_id.txt`. If the pipeline is interrupted while waiting (e.g., the machine restarts), the next invocation resumes waiting on that task rather than starting a second transfer. A new transfer is only started if that task failed or cannot be found, or if the archives were re-made after it started. You can check a task's status with:
+
+```
+globus task show <task_id>
+```
+
+If a transfer does not finish within `transfer_deadline_hours`, Globus cancels it and the pipeline retries the run on its next invocation. Files that already reached the destination with the same size are not sent again.
+
+### Globus Flow transfers
+
+**NOTE: flows are started with the `globus-automate` client, which has been deprecated and reached end of life (as of January 2024).** If it stops working, the same flow can be started with globus-cli instead, e.g. `globus flows start <flow_id> --input <json_file> --label <label>`.
 
 In cases of periodic transfer issues, you may find it useful to try running the `globus-automate flow` command manually outside of the pipeline to retry transfer issues, for example:
 
 ```
 #!/bin/bash
 
-run=$1
+project=$1
 sample=$2
-json_file=$3
+run=$3
+run_uid=${run##*_}
 
 globus-automate flow run 6336492e-e308-4a67-b78e-13684c747472 \
-	    --flow-input /data/${run}/_transfer_${sample}/logs/${json_file} --label "Transfer $run"
+	    --flow-input /data/${project}/_transfer_${sample}_${run}/logs/${project}_${sample}_${run_uid}_globus_input.json \
+	    --label "Transfer ${project}"
 ```
