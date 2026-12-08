@@ -19,6 +19,11 @@ rule transfer:
         deadline_hours=transfer_deadline_hours,
     shell:
         """
+        # send all output to the log; the $(...) captures below still get
+        # the task IDs because command substitution captures stdout itself
+        exec >> {log} 2>&1
+        echo "[$(date -u '+%Y-%m-%d %H:%M:%S') UTC] transferring {wildcards.project}/{wildcards.sample}/{wildcards.run}"
+
         # Globus fails the task if it has not finished by the deadline (UTC);
         # wait 30 minutes longer than that so we never stop waiting on a
         # task that could still complete
@@ -32,7 +37,8 @@ rule transfer:
             --fail-on-quota-errors \
             --deadline "$deadline" \
             --label "Transfer archives for {wildcards.sample}-{wildcards.run} from {wildcards.project}" \
-            -F json | jq '.task_id' -r)
+            -F unix --jmespath task_id)
+        echo "submitted transfer task $transfer_task_id (deadline $deadline UTC)"
         globus task wait "$transfer_task_id" \
             --heartbeat \
             --polling-interval 60 \
@@ -48,7 +54,8 @@ rule transfer:
                 --recursive \
                 --deadline "$delete_deadline" \
                 --label "Delete source archives for {wildcards.sample}-{wildcards.run} from {wildcards.project}" \
-                -F json | jq '.task_id' -r)
+                -F unix --jmespath task_id)
+            echo "submitted delete task $delete_task_id"
             globus task wait "$delete_task_id" \
                 --heartbeat \
                 --polling-interval 10 \
@@ -56,4 +63,5 @@ rule transfer:
         fi
 
         touch {output.complete_file}
+        echo "[$(date -u '+%Y-%m-%d %H:%M:%S') UTC] done"
         """
