@@ -31,33 +31,40 @@ rule transfer:
         deadline=$(date -u -d "+{params.deadline_hours} hours" '+%Y-%m-%d %H:%M:%S')
         wait_timeout=$(( {params.deadline_hours} * 3600 + 1800 ))
 
+        src={params.src_endpoint}:{params.data_dir}/{wildcards.project}/{params.transfer_dir}_{wildcards.sample}_{wildcards.run}
+        dst={params.dest_endpoint}:{params.dest_path}/{wildcards.project}/{params.transfer_dir}_{wildcards.sample}_{wildcards.run}
+
         # if an earlier attempt was interrupted while waiting, resume waiting
         # on its task rather than submitting a second transfer; only trust
-        # the saved ID if it was written after the current archives
+        # the saved ID if it was written after the current archives and the
+        # task was copying to and from the same place (the task file holds
+        # the task ID, source and destination, one per line)
         transfer_task_id=""
         task_file={params.task_file}
         if [[ -s "$task_file" && "$task_file" -nt {input.counts} && "$task_file" -nt {input.checksums} ]]; then
-            previous_task_id=$(cat "$task_file")
-            previous_status=$(globus task show "$previous_task_id" -F unix --jmespath status) || exit 1
-            echo "found earlier transfer task $previous_task_id with status $previous_status"
-            if [[ "$previous_status" =~ ^(ACTIVE|INACTIVE|SUCCEEDED)$ ]]; then
-                transfer_task_id=$previous_task_id
+            previous_task_id=$(sed -n 1p "$task_file")
+            if [[ "$(sed -n 2p "$task_file")" != "$src" || "$(sed -n 3p "$task_file")" != "$dst" ]]; then
+                echo "earlier transfer task $previous_task_id had a different source or destination; starting a new transfer"
+            else
+                previous_status=$(globus task show "$previous_task_id" -F unix --jmespath status) || exit 1
+                echo "found earlier transfer task $previous_task_id with status $previous_status"
+                if [[ "$previous_status" =~ ^(ACTIVE|INACTIVE|SUCCEEDED)$ ]]; then
+                    transfer_task_id=$previous_task_id
+                fi
             fi
         fi
 
         if [[ -n "$transfer_task_id" ]]; then
             echo "resuming wait on transfer task $transfer_task_id"
         else
-            transfer_task_id=$(globus transfer \
-                {params.src_endpoint}:{params.data_dir}/{wildcards.project}/{params.transfer_dir}_{wildcards.sample}_{wildcards.run} \
-                {params.dest_endpoint}:{params.dest_path}/{wildcards.project}/{params.transfer_dir}_{wildcards.sample}_{wildcards.run} \
+            transfer_task_id=$(globus transfer "$src" "$dst" \
                 --recursive \
                 --sync-level size \
                 --fail-on-quota-errors \
                 --deadline "$deadline" \
                 --label "Transfer archives for {wildcards.sample}-{wildcards.run} from {wildcards.project}" \
                 -F unix --jmespath task_id)
-            echo "$transfer_task_id" > "$task_file"
+            printf '%s\n' "$transfer_task_id" "$src" "$dst" > "$task_file"
             echo "submitted transfer task $transfer_task_id (deadline $deadline UTC)"
         fi
         globus task wait "$transfer_task_id" \

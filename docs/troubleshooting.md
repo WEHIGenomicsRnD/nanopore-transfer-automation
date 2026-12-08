@@ -16,7 +16,7 @@ Troubleshooting Globus transfer issues can be the most challenging. Checking you
 
 Each run's transfer writes a log to `logs/<project>_<sample>_<run>_<run_uid>_transfer.log` in the deployment directory. It records the Globus task ID, the transfer deadline and any errors from Globus. Snakemake clears this log at the start of each attempt, so it only shows the most recent attempt.
 
-While a transfer is in progress, its task ID is also saved to `logs/<project>_<sample>_<run>_<run_uid>_transfer_task_id.txt`. If the pipeline is interrupted while waiting (e.g., the machine restarts), the next invocation resumes waiting on that task rather than starting a second transfer. A new transfer is only started if that task failed or cannot be found, or if the archives were re-made after it started. You can check a task's status with:
+While a transfer is in progress, its task ID is also saved to `logs/<project>_<sample>_<run>_<run_uid>_transfer_task_id.txt`. If the pipeline is interrupted while waiting (e.g., the machine restarts), the next invocation resumes waiting on that task rather than starting a second transfer. A new transfer is only started if that task failed, if the archives were re-made after it started, or if the source or destination in the config has changed. If the task's status cannot be retrieved (e.g., no network), the transfer job fails and is retried on the next invocation; if the task no longer exists in Globus, delete the task ID file to start a new transfer. You can check a task's status with:
 
 ```
 globus task show <task_id>
