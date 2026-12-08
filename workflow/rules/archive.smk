@@ -20,16 +20,7 @@ rule calculate_checksums:
         run=run,
         project=project,
         sample=sample,
-        # skip the state directories (e.g. fastq_fail/, pod5_skip/) that are
-        # not being archived; matching by directory rather than file name
-        # catches files whose names do not include the state
-        exclude_patterns=lambda wildcards: " ".join(
-            [
-                f"! -path '{wildcards.sample}/{wildcards.run}/*_{state}/*'"
-                for state in ["skip", "fail"]
-                if state not in read_states
-            ]
-        ),
+        exclude_patterns=get_unarchived_state_excludes,
     shell:
         """
         cd {params.data_dir}/{wildcards.project} &&
@@ -167,7 +158,7 @@ rule tar_reports:
         tar -tvf <(pigz -dc {output.tar}) >> {output.txt} ;
         reports_transfer_dir={params.data_dir}/{wildcards.project}/{params.transfer_dir}_{wildcards.sample}_{wildcards.run}/reports ;
         for report_file in {wildcards.sample}/{wildcards.run}/report_*.* ; do
-            report_basename=`basename $report_file`;
+            report_basename=$(basename $report_file);
             cp ${{report_file}} ${{reports_transfer_dir}}/{wildcards.project}_{wildcards.sample}_{wildcards.run_uid}_${{report_basename}} ;
         done
         """
@@ -184,15 +175,14 @@ rule archive_complete:
     params:
         data_dir=data_dir,
         transfer_dir=transfer_dir,
-        sample=sample,
-        project=project,
+        # count only the files that are meant to be archived, so the two
+        # counts match when every file made it into a tar
+        exclude_patterns=get_unarchived_state_excludes,
     shell:
         """
         transfer_path={params.data_dir}/{wildcards.project}/{params.transfer_dir}_{wildcards.sample}_{wildcards.run}
-        count_file_regex=`echo -e ".*/{wildcards.project}_{wildcards.sample}_{wildcards.run_uid}_[pod5|bam|fast|reports].*_list.txt"`
-        count_files=`find $transfer_path -type f -regex $count_file_regex`
-        tar_count=`cat $count_files | grep -v "/$" | wc -l`
-        sys_file_count=`find {params.data_dir}/{wildcards.project}/{wildcards.sample}/{wildcards.run} -type f | wc -l`
-        echo "{sample} tar file counts: $tar_count" >> {output}
-        echo "{sample} sys file counts: $sys_file_count" >> {output}
+        tar_count=$(find $transfer_path -type f -name "{wildcards.project}_{wildcards.sample}_{wildcards.run_uid}_*_list.txt" -exec cat {{}} + | grep -v "/$" | wc -l)
+        sys_file_count=$(cd {params.data_dir}/{wildcards.project} && find {wildcards.sample}/{wildcards.run} {params.exclude_patterns} -type f | wc -l)
+        echo "{wildcards.sample} tar file counts: $tar_count" >> {output}
+        echo "{wildcards.sample} sys file counts: $sys_file_count" >> {output}
         """

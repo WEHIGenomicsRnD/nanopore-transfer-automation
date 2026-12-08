@@ -178,6 +178,19 @@ def is_project_processing_complete(project_dir_full):
 # --------------------------------------------------------------------------- #
 
 
+def get_unarchived_state_excludes(wildcards):
+    # find(1) tests that skip the state directories (e.g. fastq_fail/,
+    # pod5_skip/) that are not being archived; matching by directory rather
+    # than file name catches files whose names do not include the state
+    return " ".join(
+        [
+            f"! -path '{wildcards.sample}/{wildcards.run}/*_{state}/*'"
+            for state in ["skip", "fail"]
+            if state not in read_states
+        ]
+    )
+
+
 def get_checksum_outputs():
     checksum_outputs = [
         f"{data_dir}/{project}/{transfer_dir}_{sample}_{run}/checksums/{project}_{sample}_{run_uid}_checksums.sha1"
