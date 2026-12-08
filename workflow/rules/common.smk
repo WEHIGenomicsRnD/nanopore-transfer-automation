@@ -301,8 +301,12 @@ for project in project_dirs:
         continue
 
     samples_in_project = next(os.walk(project_dir_full))[1]
+    # skip the archive directories (_transfer_{sample}_{run}), plus a bare
+    # _transfer directory from older versions of the pipeline
     samples_in_project = filter(
-        lambda sample: sample != transfer_dir, samples_in_project
+        lambda sample: sample != transfer_dir
+        and not sample.startswith(f"{transfer_dir}_"),
+        samples_in_project,
     )
 
     # add both projects and sample to keep their association together
