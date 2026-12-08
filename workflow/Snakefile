@@ -18,9 +18,9 @@ include: "rules/common.smk"
 include: "rules/archive.smk"
 
 
-# the Globus flow only implements copy-and-delete, so plain
-# transfers (no delete) always go through the Globus CLI
 if transfer_cli or not delete_on_transfer:
+    # the Globus flow only implements copy-and-delete, so plain
+    # transfers (no delete) always go through the Globus CLI
 
     include: "rules/transfer_cli.smk"
 
@@ -32,10 +32,10 @@ else:
 # ------------- workflow ------------
 
 
-# when transferring, only ask for the transfer markers: they depend on all
-# the archive outputs anyway, and those may be deleted by the transfer
 rule all:
     input:
+        # when transferring, only ask for the transfer markers: they depend
+        # on all the archive outputs, which the transfer may delete
         get_transfer_outputs()
         if transfer
         else [
