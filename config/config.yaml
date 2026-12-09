@@ -13,7 +13,6 @@ file_types:
     - 'fastq'
     - 'fast5'
     - 'pod5'
-    - 'fast5'
     - 'bam'
     - 'checksums'
 
@@ -35,10 +34,6 @@ end_of_run_file_regex: '^sequencing_summary\w*\.txt'
 
 # check if run is complete before processing
 check_if_complete: True
-
-# minimum number of seconds a run needs
-# to be finished before archiving
-time_delay: 0
 
 # directories exempt from the standard
 # mask; use YAML lists for this arg
@@ -64,6 +59,17 @@ delete_on_transfer: False
 
 #whether to transfer data via globus cli
 transfer_cli: False
+
+# hours a Globus CLI transfer may take before Globus cancels it
+# (allow for several large runs sharing the link; keep under 24 so a
+# stalled transfer does not block the next daily run)
+transfer_deadline_hours: 23
+
+# when a Globus CLI transfer is retried, how it decides a file already
+# at the destination can be skipped: 'checksum' (safest), 'mtime',
+# 'size' or 'exists'; this does not affect first transfers, and every
+# file that is sent is checksum-verified whatever this is set to
+transfer_sync_level: 'checksum'
 
 # Globus Flow ID to use for transfer (Move (copy and delete) files using Globus)
 # only used if delete_on_transfer flag is true

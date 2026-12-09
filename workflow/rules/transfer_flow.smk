@@ -34,5 +34,5 @@ if delete_on_transfer:
             globus-automate flow run \
                 {params.globus_flow_id} \
                 --flow-input {input} \
-                --label "Transfer {wildcards.project}" > {output}
+                --label "Transfer {wildcards.project}" > {output} 2>> {log}
             """

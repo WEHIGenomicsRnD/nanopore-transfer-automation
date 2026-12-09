@@ -8,9 +8,6 @@ min_version("6.7.0")
 configfile: "config/config.yaml"
 
 
-transfer_cli = str(config.get("transfer_cli", "false")).lower() == "true"
-
-
 report: "report/workflow.rst"
 
 
@@ -21,7 +18,9 @@ include: "rules/common.smk"
 include: "rules/archive.smk"
 
 
-if transfer_cli:
+if transfer_cli or not delete_on_transfer:
+    # the Globus flow only implements copy-and-delete, so plain
+    # transfers (no delete) always go through the Globus CLI
 
     include: "rules/transfer_cli.smk"
 
@@ -35,7 +34,12 @@ else:
 
 rule all:
     input:
-        get_outputs(file_types),
-        get_final_checksum_outputs(),
-        get_archive_complete_outputs(),
-        get_transfer_outputs(),
+        # when transferring, only ask for the transfer markers: they depend
+        # on all the archive outputs, which the transfer may delete
+        get_transfer_outputs()
+        if transfer
+        else [
+            get_outputs(file_types),
+            get_final_checksum_outputs(),
+            get_archive_complete_outputs(),
+        ],

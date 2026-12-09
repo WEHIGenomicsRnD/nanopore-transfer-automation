@@ -21,7 +21,7 @@ td_smp="_".join([transfer_dir,sample,run])
 src_path = f"{data_dir}/{project}/{transfer_dir}_{sample}_{run}"
 
 dest_path = os.path.join(snakemake.config["dest_path"], project,td_smp)
-print(f"Dest path : {dest_path}")
+print(f"Dest path : {dest_path}", file=sys.stderr)
 
 input = {
     "source": {

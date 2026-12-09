@@ -1,4 +1,4 @@
 channels:
   - conda-forge
 dependencies:
-  - globus-cli =3.13.0
+  - globus-cli =3.45.0

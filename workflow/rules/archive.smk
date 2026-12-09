@@ -1,7 +1,7 @@
 rule calculate_checksums:
     input:
         [
-            f"{data_dir}/{project}/{sample}/{run}"
+            ancient(f"{data_dir}/{project}/{sample}/{run}")
             for project, sample, run, run_uid in zip(projects, samples, runs, runs_uid)
         ],
     output:
@@ -20,13 +20,7 @@ rule calculate_checksums:
         run=run,
         project=project,
         sample=sample,
-        exclude_patterns=lambda wildcards: " ".join(
-            [
-                f"! -name '*_{state}*'"
-                for state in ["skip", "fail"]
-                if state not in read_states
-            ]
-        ),
+        exclude_patterns=get_unarchived_state_excludes,
     shell:
         """
         cd {params.data_dir}/{wildcards.project} &&
@@ -63,7 +57,7 @@ if "pod5" in file_types:
             name:
                 f"tar_{project}_{sample}_{run}_{run_uid}_pod5"
             input:
-                f"{data_dir}/{project}/{sample}/{run}",
+                ancient(f"{data_dir}/{project}/{sample}/{run}"),
             output:
                 tar=f"{data_dir}/{project}/{transfer_dir}_{sample}_{run}/pod5/{project}_{sample}_{run_uid}_pod5.tar.gz",
                 txt=f"{data_dir}/{project}/{transfer_dir}_{sample}_{run}/pod5/{project}_{sample}_{run_uid}_pod5_list.txt",
@@ -97,7 +91,7 @@ for project, sample, run, run_uid in zip(projects, samples, runs, runs_uid):
                 name:
                     f"tar_{project}_{sample}_{run}_{run_uid}_{file_type}_{state}"
                 input:
-                    f"{data_dir}/{project}/{sample}/{run}",
+                    ancient(f"{data_dir}/{project}/{sample}/{run}"),
                 output:
                     tar=f"{data_dir}/{project}/{transfer_dir}_{sample}_{run}/{file_type}/{project}_{sample}_{run_uid}_{file_type}_{state}.{ext}",
                     txt=f"{data_dir}/{project}/{transfer_dir}_{sample}_{run}/{file_type}/{project}_{sample}_{run_uid}_{file_type}_{state}_list.txt",
@@ -133,7 +127,7 @@ for project, sample, run, run_uid in zip(projects, samples, runs, runs_uid):
 rule tar_reports:
     input:
         [
-            f"{data_dir}/{project}/{sample}/{run}"
+            ancient(f"{data_dir}/{project}/{sample}/{run}")
             for project, sample, run, run_uid in zip(projects, samples, runs, runs_uid)
         ],
     output:
@@ -164,7 +158,7 @@ rule tar_reports:
         tar -tvf <(pigz -dc {output.tar}) >> {output.txt} ;
         reports_transfer_dir={params.data_dir}/{wildcards.project}/{params.transfer_dir}_{wildcards.sample}_{wildcards.run}/reports ;
         for report_file in {wildcards.sample}/{wildcards.run}/report_*.* ; do
-            report_basename=`basename $report_file`;
+            report_basename=$(basename $report_file);
             cp ${{report_file}} ${{reports_transfer_dir}}/{wildcards.project}_{wildcards.sample}_{wildcards.run_uid}_${{report_basename}} ;
         done
         """
@@ -181,15 +175,21 @@ rule archive_complete:
     params:
         data_dir=data_dir,
         transfer_dir=transfer_dir,
-        sample=sample,
-        project=project,
+        # count only the files that the enabled archive rules select, so the
+        # two counts match when every file made it into a tar
+        archived_file_finds=get_archived_file_finds,
     shell:
         """
         transfer_path={params.data_dir}/{wildcards.project}/{params.transfer_dir}_{wildcards.sample}_{wildcards.run}
-        count_file_regex=`echo -e ".*/{wildcards.project}_{wildcards.sample}_{wildcards.run_uid}_[pod5|bam|fast|reports].*_list.txt"`
-        count_files=`find $transfer_path -type f -regex $count_file_regex`
-        tar_count=`cat $count_files | grep -v "/$" | wc -l`
-        sys_file_count=`find {params.data_dir}/{wildcards.project}/{wildcards.sample}/{wildcards.run} -type f | wc -l`
-        echo "{sample} tar file counts: $tar_count" >> {output}
-        echo "{sample} sys file counts: $sys_file_count" >> {output}
+        tar_count=$(find $transfer_path -type f -name "{wildcards.project}_{wildcards.sample}_{wildcards.run_uid}_*_list.txt" -exec cat {{}} + | grep -v "/$" | wc -l)
+        sys_file_count=$(cd {params.data_dir}/{wildcards.project} && {{ {params.archived_file_finds}; }} | wc -l)
+        echo "{wildcards.sample} tar file counts: $tar_count" >> {output}
+        echo "{wildcards.sample} sys file counts: $sys_file_count" >> {output}
+
+        # stop before transfer (and any delete) if a file is missing from
+        # the tars; Snakemake removes the counts file, so record them in the log
+        if [[ "$tar_count" -ne "$sys_file_count" ]]; then
+            echo "{wildcards.sample}: tar file count ($tar_count) does not match file system count ($sys_file_count)" >> {log}
+            exit 1
+        fi
         """

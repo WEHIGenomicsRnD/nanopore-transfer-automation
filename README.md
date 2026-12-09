@@ -50,13 +50,20 @@ The pipeline checks for finished Nanopore sequencing runs by finding run directo
 
 This can be changed via the regex mask (`proj_dir_regex`) found in the `config.yaml` file. Optionally, you may wish to specify directly the directories to archive, which can be done by setting `ignore_project_regex: True` and adding your project directories in a YAML list to `extra_dirs:`. You can also ignore project directories by adding them to `ignore_dirs`. 
 
-The pipeline will check for the presence of the sequencing summary file, which indicates that the run has finished (specified in the `config.yaml` under `end_of_run_file_regex`). There is an optional time delay; when this is set, the run will only be processed if N seconds have passed since the file was modified.
+The pipeline will check for the presence of the sequencing summary file, which indicates that the run has finished (specified in the `config.yaml` under `end_of_run_file_regex`).
 
-The file types handled can also be specified in the config, and includes reports/metadata, fastq, pod5, fast5 and checksums.
+The file types handled can also be specified in the config, and includes reports/metadata, fastq, pod5, fast5 and checksums. By default only reads that passed the onboard basecalling QC (e.g., `fastq_pass`) are archived; add `fail` and/or `skip` to `read_states` to also archive those.
 
-The pipeline checks each tar file and outputs the files present to a text file. This is useful for validation. The `*_file_counts.txt` files are created once archiving is complete, and lets you check that the counts on the file system and within your tar files matches. 
+The pipeline checks each tar file and outputs the files present to a text file. This is useful for validation. The `*_file_counts.txt` files are created once archiving is complete, and record the number of files on the file system and within your tar files. If the two counts differ, the pipeline stops and does not transfer the run. 
 
-Using the transfer automation requires setting up [Globus](https://www.globus.org/) endpoints. Refer to the [Globus documentation](https://docs.globus.org/) on how to do this. You will also have to manually authenticate on your first run of the pipeline. Make sure to set `transfer: True` if you want to use this, as well as your `src_endpoint`, `dest_endpoint` and `dest_path`. You can also set `delete_on_transfer: False` to delete the `_transfer_sample_run` directory after a successful transfer. **NOTE: this will not delete anything outside of the `_transfer_sample_run` directory.** Due to the potentially destructive nature of this operation, we recommend that you thoroughly test the software on your particular environment configuration.
+Using the transfer automation requires setting up [Globus](https://www.globus.org/) endpoints. Refer to the [Globus documentation](https://docs.globus.org/) on how to do this. You will also have to authenticate with Globus before the first run of the pipeline (see the [deployment docs](docs/deployment.md#globus)). Make sure to set `transfer: True` if you want to use this, as well as your `src_endpoint`, `dest_endpoint` and `dest_path`. You can also set `delete_on_transfer: True` to delete the `_transfer_sample_run` directory after a successful transfer. **NOTE: this will not delete anything outside of the `_transfer_sample_run` directory.** Due to the potentially destructive nature of this operation, we recommend that you thoroughly test the software on your particular environment configuration.
+
+Transfers are run in one of two ways:
+
+- **Globus CLI** (used when `transfer_cli: True`, or whenever `delete_on_transfer` is off): the pipeline submits the transfer, waits for it to finish, and only then deletes the `_transfer_sample_run` directory (if `delete_on_transfer: True`). Each transfer has a deadline (`transfer_deadline_hours`, default 23 hours) after which Globus cancels it; the run is then retried on the next invocation of the pipeline, skipping files that already arrived. If the pipeline is interrupted while waiting, the next invocation resumes waiting on the same Globus task instead of starting a second transfer.
+- **Globus Flow** (used when `transfer_cli: False` and `delete_on_transfer: True`): the pipeline starts the flow given by `globus_flow_id`, which copies and then deletes the files. The pipeline does not wait for the flow to finish, so check the flow's progress in the Globus web app. **NOTE: the flow is started with the `globus-automate` client, which has been deprecated and reached end of life (as of January 2024).** The Globus CLI transfer is the recommended option; globus-cli can also start flows (`globus flows start`).
+
+Once a run has been transferred, the pipeline writes a `<run_uid>.processing.success` file into the run directory and skips that run from then on.
 
 ## Installation
 
@@ -104,6 +111,6 @@ snakemake --cores 1 --dry-run
 
 ## Output
 
-The pipeline will produce a `_transfer` directory under each project for transfer. This can then be transferred manually, or in an automated fashion using the Globus transfer built into the pipeline.
+The pipeline will produce a `_transfer_sample_run` directory under each project for every run it archives (e.g., `_transfer_sample_a_20221208_1111_2F_PAK1234_1b71f00`). This can then be transferred manually, or in an automated fashion using the Globus transfer built into the pipeline.
 
 **NOTE: make sure the machine you are running this workflow on has enough disk space to accommodate the archive files, this means each 1TB run will need 1TB free space to perform the archiving.**
