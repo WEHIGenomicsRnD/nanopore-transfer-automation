@@ -192,6 +192,33 @@ def get_unarchived_state_excludes(wildcards):
     )
 
 
+def get_archived_file_finds(wildcards):
+    # find(1) commands listing the run's files that the enabled archive
+    # rules put into tars, so the file count check only counts those; the
+    # directories and name patterns must match the tar rules in archive.smk
+    run_dir = f"{wildcards.sample}/{wildcards.run}"
+    run_path = f"{data_dir}/{wildcards.project}/{run_dir}"
+    finds = []
+    if "reports" in file_types:
+        # tar_reports archives run_dir/*.*, which skips hidden files
+        finds.append(f"find {run_dir} -maxdepth 1 -type f -name '*.*' ! -name '.*'")
+        if os.path.isdir(f"{run_path}/other_reports"):
+            finds.append(f"find {run_dir}/other_reports -type f")
+    for file_type in ["fastq", "fast5", "pod5", "bam"]:
+        if file_type not in file_types:
+            continue
+        pattern = (
+            f"*.{file_type}*" if file_type in ["fastq", "bam"] else f"*.{file_type}"
+        )
+        type_dirs = [f"{file_type}_{state}" for state in read_states]
+        if file_type == "pod5":
+            type_dirs.insert(0, "pod5")
+        for type_dir in type_dirs:
+            if os.path.isdir(f"{run_path}/{type_dir}"):
+                finds.append(f"find {run_dir}/{type_dir} -type f -iname '{pattern}'")
+    return "; ".join(finds) if finds else "true"
+
+
 def get_checksum_outputs():
     checksum_outputs = [
         f"{data_dir}/{project}/{transfer_dir}_{sample}_{run}/checksums/{project}_{sample}_{run_uid}_checksums.sha1"

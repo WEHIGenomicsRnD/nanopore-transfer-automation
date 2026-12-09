@@ -175,14 +175,14 @@ rule archive_complete:
     params:
         data_dir=data_dir,
         transfer_dir=transfer_dir,
-        # count only the files that are meant to be archived, so the two
-        # counts match when every file made it into a tar
-        exclude_patterns=get_unarchived_state_excludes,
+        # count only the files that the enabled archive rules select, so the
+        # two counts match when every file made it into a tar
+        archived_file_finds=get_archived_file_finds,
     shell:
         """
         transfer_path={params.data_dir}/{wildcards.project}/{params.transfer_dir}_{wildcards.sample}_{wildcards.run}
         tar_count=$(find $transfer_path -type f -name "{wildcards.project}_{wildcards.sample}_{wildcards.run_uid}_*_list.txt" -exec cat {{}} + | grep -v "/$" | wc -l)
-        sys_file_count=$(cd {params.data_dir}/{wildcards.project} && find {wildcards.sample}/{wildcards.run} {params.exclude_patterns} -type f | wc -l)
+        sys_file_count=$(cd {params.data_dir}/{wildcards.project} && {{ {params.archived_file_finds}; }} | wc -l)
         echo "{wildcards.sample} tar file counts: $tar_count" >> {output}
         echo "{wildcards.sample} sys file counts: $sys_file_count" >> {output}
         """
