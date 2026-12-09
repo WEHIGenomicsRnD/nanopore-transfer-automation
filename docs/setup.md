@@ -5,19 +5,27 @@ Technologies data.
 
 ## Installation
 
-The only prerequisite is [snakemake](https://snakemake.readthedocs.io/en/stable/getting_started/installation.html). To install snakemake, you will need to install a Conda-based Python3 distribution. For this, [Mambaforge](https://github.com/conda-forge/miniforge#mambaforge) is recommended. Once mamba is installed, snakemake can be installed like so:
+The only prerequisite is
+[snakemake](https://snakemake.readthedocs.io/en/stable/getting_started/installation.html).
+To install snakemake, you will need to install a Conda-based Python3
+distribution. For this,
+[Mambaforge](https://github.com/conda-forge/miniforge#mambaforge) is
+recommended. Once mamba is installed, snakemake can be installed like so:
 
 ```
 mamba create -c conda-forge -c bioconda -n snakemake snakemake
 ```
 
-Now activate the snakemake environment (you'll have to do this every time you want to run the pipeline):
+Now activate the snakemake environment (you'll have to do this every time you
+want to run the pipeline):
 
 ```
 conda activate snakemake
 ```
 
-To reduce the possibility of conda interfering with the sequencer's software, it is safer to disable conda in the `~/.bashrc` and load it manually (you can put this in your run script): `source /home/prom/mambaforge/etc/profile.d/conda.sh`.
+To reduce the possibility of conda interfering with the sequencer's software, it
+is safer to disable conda in the `~/.bashrc` and load it manually (you can put
+this in your run script): `source /home/prom/mambaforge/etc/profile.d/conda.sh`.
 
 Now clone the repository:
 
@@ -37,7 +45,8 @@ snakemake --cores 4 --directory .test --config data_dir=$PWD/.test/test_data
 
 ## Configuration
 
-The configuration file is found under `config/config.yaml`. Make sure to revise these config values carefully.
+The configuration file is found under `config/config.yaml`. Make sure to revise
+these config values carefully.
 
 | Parameter               | Description                                                                                                                                                     |
 |-------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------|
