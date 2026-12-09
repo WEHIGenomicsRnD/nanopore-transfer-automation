@@ -17,6 +17,7 @@ rule transfer:
         dest_path=config["dest_path"],
         delete_on_transfer=str(config["delete_on_transfer"]).lower(),
         deadline_hours=transfer_deadline_hours,
+        sync_level=transfer_sync_level,
         task_file=lambda wildcards: f"logs/{wildcards.project}_{wildcards.sample}_{wildcards.run}_{wildcards.run_uid}_transfer_task_id.txt",
     shell:
         """
@@ -59,7 +60,8 @@ rule transfer:
         else
             transfer_task_id=$(globus transfer "$src" "$dst" \
                 --recursive \
-                --sync-level size \
+                --sync-level {params.sync_level} \
+                --verify-checksum \
                 --fail-on-quota-errors \
                 --deadline "$deadline" \
                 --label "Transfer archives for {wildcards.sample}-{wildcards.run} from {wildcards.project}" \

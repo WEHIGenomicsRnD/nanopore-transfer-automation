@@ -65,6 +65,12 @@ transfer_cli: False
 # stalled transfer does not block the next daily run)
 transfer_deadline_hours: 23
 
+# when a Globus CLI transfer is retried, how it decides a file already
+# at the destination can be skipped: 'checksum' (safest), 'mtime',
+# 'size' or 'exists'; this does not affect first transfers, and every
+# file that is sent is checksum-verified whatever this is set to
+transfer_sync_level: 'checksum'
+
 # Globus Flow ID to use for transfer (Move (copy and delete) files using Globus)
 # only used if delete_on_transfer flag is true
 globus_flow_id: '6336492e-e308-4a67-b78e-13684c747472'

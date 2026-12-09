@@ -185,4 +185,11 @@ rule archive_complete:
         sys_file_count=$(cd {params.data_dir}/{wildcards.project} && {{ {params.archived_file_finds}; }} | wc -l)
         echo "{wildcards.sample} tar file counts: $tar_count" >> {output}
         echo "{wildcards.sample} sys file counts: $sys_file_count" >> {output}
+
+        # stop before transfer (and any delete) if a file is missing from
+        # the tars; Snakemake removes the counts file, so record them in the log
+        if [[ "$tar_count" -ne "$sys_file_count" ]]; then
+            echo "{wildcards.sample}: tar file count ($tar_count) does not match file system count ($sys_file_count)" >> {log}
+            exit 1
+        fi
         """

@@ -8,6 +8,10 @@ Using the `--dry-run` flag with the snakemake command is useful to check which r
 
 A run is skipped once its `<run_uid>.processing.success` file exists in the run directory (this is written after the run has been transferred). To process a run again, delete that file.
 
+## File count mismatches
+
+Once a run is archived, the pipeline counts the files in its tar files and the matching files in the run directory. If the counts differ, the `archive_complete` job fails and the run is not transferred (or deleted). The two counts are written to `logs/<project>_<sample>_<run>_<run_uid>_archive_complete.txt` in the deployment directory. Check the tar file lists in the run's `_transfer_<sample>_<run>` directory for missing files, then delete that directory to archive the run again.
+
 ## Globus issues
 
 Troubleshooting Globus transfer issues can be the most challenging. Checking your transfer in [app.globus.org](https://app.globus.org) may be useful, but for flows especially the transfer may fail to notify the user if it hasn't started the transfer, therefore the automated system does need to be checked regularly for successful transfers.
@@ -22,7 +26,7 @@ While a transfer is in progress, its task ID is also saved to `logs/<project>_<s
 globus task show <task_id>
 ```
 
-If a transfer does not finish within `transfer_deadline_hours`, Globus cancels it and the pipeline retries the run on its next invocation. Files that already reached the destination with the same size are not sent again.
+If a transfer does not finish within `transfer_deadline_hours`, Globus cancels it and the pipeline retries the run on its next invocation. On a retry, files that already reached the destination are not sent again if they match according to `transfer_sync_level` (by default, if their checksums match). This setting only affects retries: on a first transfer the destination is empty, so every file is sent and checksum-verified whatever it is set to. For a large run that was mostly transferred, checksumming the files already at the destination can take a while before the retry gets going. Setting `transfer_sync_level: 'mtime'` skips those files by comparing modification times instead, but a partly copied file left by the failed transfer could then be skipped without being verified.
 
 ### Globus Flow transfers
 

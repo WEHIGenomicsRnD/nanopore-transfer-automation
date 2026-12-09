@@ -9,6 +9,7 @@ from glob import iglob
 DATA_FILES = ["reports", "fastq", "fast5", "pod5", "bam"]
 POSSIBLE_FILE_TYPES = DATA_FILES + ["checksums"]
 POSSIBLE_READ_STATES = ["pass", "fail", "skip"]
+TRANSFER_SYNC_LEVELS = ["exists", "size", "mtime", "checksum"]
 
 # --------------------------------------------------------------------------- #
 # Config variables
@@ -27,6 +28,7 @@ transfer = str(config["transfer"]).lower() == "true"
 delete_on_transfer = str(config["delete_on_transfer"]).lower() == "true"
 transfer_cli = str(config.get("transfer_cli", False)).lower() == "true"
 transfer_deadline_hours = config.get("transfer_deadline_hours", 23)
+transfer_sync_level = str(config.get("transfer_sync_level", "checksum")).lower()
 
 # --------------------------------------------------------------------------- #
 # Input validation
@@ -71,6 +73,13 @@ if (
 ):
     print(
         "transfer_deadline_hours must be a whole number of hours (1 or more), exiting.",
+        file=sys.stderr,
+    )
+    sys.exit(1)
+
+if transfer_sync_level not in TRANSFER_SYNC_LEVELS:
+    print(
+        f"transfer_sync_level must be one of {', '.join(TRANSFER_SYNC_LEVELS)}, exiting.",
         file=sys.stderr,
     )
     sys.exit(1)
